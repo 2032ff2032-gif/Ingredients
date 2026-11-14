@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="屋企食材">
+<title>屋企食材</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+HK:wght@400;500;700&display=swap">
+<style>
+:root{
+  --bg:#e9efed; --surface:#ffffff; --ink:#15302a; --muted:#5d726c; --line:#cfdad6;
+  --accent:#1c6b58; --accent-ink:#ffffff; --tag:#f4d35e; --tag-ink:#3d3200;
+  --ok:#2e7d4f; --warn:#b26a00; --bad:#b3261e; --warn-bg:#fff1d6; --bad-bg:#fde4e1; --ok-bg:#e3f2e8;
+  --display:"LXGW WenKai TC","Kaiti TC","KaiTi",serif;
+  --body:"Noto Sans HK","PingFang HK","Microsoft JhengHei",sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;
+    --bg:#101917; --surface:#18241f; --ink:#e4efeb; --muted:#93a8a1; --line:#2b3b36;
+    --accent:#5cc2a6; --accent-ink:#06211a; --tag:#c9a93a; --tag-ink:#1c1600;
+    --ok:#7fd09b; --warn:#f0b455; --bad:#ff8a80; --warn-bg:#3a2c10; --bad-bg:#431a17; --ok-bg:#16301f;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5}
+main{max-width:760px;margin:0 auto;padding:24px 16px 64px;display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
+h1{font-family:var(--display);font-weight:700;font-size:2.4rem;margin:0;line-height:1.1;letter-spacing:.04em}
+.meta{color:var(--muted);font-size:.85rem;display:flex;gap:12px;flex-wrap:wrap}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sum{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left;display:flex;flex-direction:column;gap:2px}
+.sum b{font-size:1.5rem;font-variant-numeric:tabular-nums;line-height:1.1}
+.sum span{font-size:.8rem;color:var(--muted)}
+.sum.warn b{color:var(--warn)} .sum.bad b{color:var(--bad)}
+.sum[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h2{font-family:var(--display);font-size:1.2rem;margin:0 0 10px}
+.fields{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+.fields label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted);min-width:0}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px;width:100%;min-width:0}
+.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:9px 18px;font-weight:700}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid var(--bad);margin-right:auto}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%}
+.chip{background:transparent;border:1px solid var(--line);border-radius:999px;padding:5px 14px;font-size:.9rem}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tools input{flex:1 1 160px;background:var(--surface)}
+ul.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.item{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--ok);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center}
+.item.warn{border-left-color:var(--warn)} .item.bad{border-left-color:var(--bad)} .item.none{border-left-color:var(--line)}
+.item.out{opacity:.72}
+.name{background:none;border:0;padding:0;text-align:left;font-family:var(--display);font-weight:700;font-size:1.3rem;line-height:1.25;overflow-wrap:anywhere}
+.name:hover{text-decoration:underline;text-decoration-color:var(--accent)}
+.sub{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.8rem;color:var(--muted);margin-top:4px}
+.pill{border-radius:999px;padding:1px 9px;font-weight:500}
+.pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.warn{background:var(--warn-bg);color:var(--warn)} .pill.bad{background:var(--bad-bg);color:var(--bad)}
+.qty{display:flex;align-items:center;gap:6px}
+.qtyin{width:4.4em;text-align:center;padding:6px 4px;font-weight:700;font-variant-numeric:tabular-nums;font-size:1.05rem}
+.qty small{color:var(--muted);font-size:.8rem;min-width:1.8em}
+.step{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:1.2rem;line-height:1}
+.step:hover{border-color:var(--accent)}
+.empty{color:var(--muted);text-align:center;padding:28px 0}
+.foot{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end;font-size:.85rem;color:var(--muted)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:18px;width:min(520px,calc(100vw - 32px))}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{font-family:var(--display);margin:0 0 12px;font-size:1.3rem}
+@media (max-width:480px){
+  h1{font-size:2rem}
+  .summary{grid-template-columns:repeat(2,1fr)}
+  .fields{grid-template-columns:1fr 1fr}
+  .fields .name-field{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<main id="app">
+  <header><h1>屋企食材</h1><div class="meta"><span id="date"></span><span id="savemsg" role="status">載入緊…</span></div></header>
+  <section class="summary" id="summary" aria-label="總覽"></section>
+  <form class="card" id="addform"><h2>加食材</h2><div id="addfields"></div><div class="actions"><button class="btn" type="submit">加入</button></div></form>
+  <div class="tools"><div class="chips" id="chips" role="group" aria-label="分類"></div><input id="search" type="search" placeholder="搵食材…" aria-label="搵食材"></div>
+  <div id="list"></div>
+  <div class="foot"><span id="exmsg" role="status"></span><button type="button" class="btn ghost" data-act="copy">複製清單</button><button type="button" class="btn ghost" data-act="csv">下載 CSV</button></div>
+</main>
+<dialog id="dlg"></dialog>
+
+<script type="module">
+/* ============================================================
+   雲端設定：將下面嘅 null 換成你 Firebase 嘅 firebaseConfig。
+   未換之前，資料只會儲存喺每部機自己度，唔會同步。
+   ============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyC9Kvfp8dfBlF4j4TQDGeRWvMSvOErUx2E",
+  authDomain: "ingredients-4ce9c.firebaseapp.com",
+  databaseURL: "https://ingredients-4ce9c-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "ingredients-4ce9c",
+  storageBucket: "ingredients-4ce9c.firebasestorage.app",
+  messagingSenderId: "811430150095",
+  appId: "1:811430150095:web:9d407f2f86c4d0988fdcba"
+};
+const PANTRY_ID = "home-7k3qx9v2mfp4tz8w";
+
+/* 第一次連上雲端、雲端仲係空嘅時候，會用呢份清單做起始資料。[名, 分類, 數量, 單位, 到期日] */
+const SEED = [
+["滑豆腐","其他",0,"盒","2026-11-13"],["雞湯（1公升）","調味",1.2,"包",""],["雞蛋","蛋奶",16,"隻",""],["無糖可樂","飲品",1,"罐",""],["可樂","飲品",6,"罐",""],
+["豆乳（1公升）","飲品",1,"盒",""],["紹興酒（大支）","調味",0.5,"支",""],["白酒（大支）","調味",0.75,"支",""],["味醂（大支）","調味",1,"支",""],["生抽（大支）","調味",0.75,"支",""],
+["日式料理酒（大支）","調味",1,"支",""],["老抽（大支）","調味",1,"支",""],["鰹魚汁","調味",1,"支",""],["蠔油","調味",1,"支",""],["蜜糖","調味",1,"樽",""],
+["細蘋果","生果",2,"個",""],["番薯","蔬菜",1,"包",""],["蒜頭","蔬菜",2,"個",""],["薯仔","蔬菜",1,"個",""],["紅蔥頭","蔬菜",1,"包",""],
+["洋蔥","蔬菜",2.5,"個",""],["薑","蔬菜",1,"嚿",""],["斑蘭葉","蔬菜",1,"包",""],["布冧","生果",1,"個",""],["魚麵","主食",3,"個",""],
+["陳皮魚蛋","海鮮",1,"包",""],["白魚蛋","海鮮",2,"包",""],["雪糕","零食",1,"盒",""],["豬肉碎","肉類",1,"包",""],["雞柳","肉類",2,"包",""],
+["鯖魚","海鮮",4,"條",""],["蝦米","罐頭乾貨",1,"份",""],["臘腸","肉類",0.5,"條",""],["香蔥辣椒炸蒜","調味",1,"樽",""],["粉絲","罐頭乾貨",3,"包",""],
+["船麵","主食",2,"個",""],["雞湯拉麵（即食麵）","主食",1,"個",""],["出前一丁","主食",3,"個",""],["黑糖","調味",1,"包",""],["麵粉（煮食用）","罐頭乾貨",0.5,"包",""],
+["黑胡椒","調味",1,"樽",""],["白胡椒","調味",1,"樽",""],["Basil","調味",1,"樽",""],["Sweet paprika","調味",1,"樽",""],["Parsley flakes","調味",1,"樽",""],
+["Bay leaves","調味",1,"樽",""],["Rosemary","調味",1,"樽",""],["Oregano leaves","調味",1,"樽",""],["韓國飯素","調味",1,"樽",""],["Pink salt","調味",1,"樽",""],
+["麻辣鮮露","調味",1,"樽",""],["魚露","調味",0.5,"支",""]
+];
+function seedItems(){const o={};SEED.forEach((r,i)=>{const id="s"+(i+1);o[id]={id,name:r[0],cat:r[1],qty:r[2],unit:r[3],exp:r[4]}});return o}
+
+const CATS=["蔬菜","生果","肉類","海鮮","蛋奶","主食","調味","罐頭乾貨","飲品","零食","其他"];
+const UNITS=["個","包","盒","樽","支","罐","隻","條","棵","嚿","份","g","kg","ml","L"];
+const LS="pantry-standalone-v1";
+const $=id=>document.getElementById(id);
+const app=$("app"), dlg=$("dlg");
+
+let items={};            // id → 食材
+let ui={filter:"全部",q:"",cat:""};
+let pending=false;
+let saveItem=()=>{}, removeItem=()=>{};   // 連接雲端之後會換成寫入雲端
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function today(){const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())}
+function daysLeft(exp){if(!exp)return null;const p=exp.split("-");return Math.round((new Date(+p[0],+p[1]-1,+p[2])-today())/864e5)}
+function status(it){const d=daysLeft(it.exp);if(d===null)return "none";if(d<0)return "bad";if(d<=3)return "warn";return "ok"}
+function expText(it){const d=daysLeft(it.exp);if(d===null)return "";if(d<0)return "過咗期 "+(-d)+" 日";if(d===0)return "今日到期";if(d===1)return "聽日到期";return "仲有 "+d+" 日"}
+const stepOf=u=>(u==="g"||u==="ml")?50:1;
+const fmt=n=>(Math.round(n*100)/100).toString();
+const all=()=>Object.values(items);
+function setMsg(m){$("savemsg").textContent=m}
+function exMsg(m){$("exmsg").textContent=m}
+
+function opts(list,sel){return list.map(v=>'<option'+(v===sel?' selected':'')+'>'+esc(v)+'</option>').join("")}
+function fields(p,it){
+  it=it||{name:"",cat:"蔬菜",qty:1,unit:"",exp:""};
+  return '<div class="fields">'+
+    '<label class="name-field">食材名<input id="'+p+'-name" required maxlength="30" placeholder="例如：番茄" value="'+esc(it.name)+'"></label>'+
+    '<label>數量<input id="'+p+'-qty" type="number" min="0" step="any" inputmode="decimal" value="'+esc(it.qty)+'"></label>'+
+    '<label>單位<input id="'+p+'-unit" list="'+p+'-units" maxlength="8" autocomplete="off" placeholder="揀或者自己打" value="'+esc(it.unit)+'"><datalist id="'+p+'-units">'+opts(UNITS,"")+'</datalist></label>'+
+    '<label>分類<select id="'+p+'-cat">'+opts(CATS,it.cat)+'</select></label>'+
+    '<label>到期日（可以唔填）<input id="'+p+'-exp" type="date" value="'+esc(it.exp||"")+'"></label>'+
+  '</div>';
+}
+function readFields(p){
+  const name=$(p+"-name").value.trim(); if(!name)return null;
+  let q=parseFloat($(p+"-qty").value); if(!(q>=0))q=0;
+  return {name,qty:q,unit:($(p+"-unit").value.trim()||"個"),cat:$(p+"-cat").value,exp:$(p+"-exp").value};
+}
+
+function visible(){
+  const q=ui.q.trim().toLowerCase();
+  return all().filter(it=>{
+    if(q&&it.name.toLowerCase().indexOf(q)<0&&it.cat.indexOf(q)<0)return false;
+    if(ui.cat&&it.cat!==ui.cat)return false;
+    const f=ui.filter;
+    if(f==="快過期")return it.qty>0&&status(it)==="warn";
+    if(f==="過咗期")return it.qty>0&&status(it)==="bad";
+    if(f==="用完")return it.qty<=0;
+    return true;
+  }).sort((a,b)=>{
+    if((a.qty<=0)!==(b.qty<=0))return a.qty<=0?1:-1;
+    const da=daysLeft(a.exp),db=daysLeft(b.exp);
+    if(da===null&&db===null)return a.name.localeCompare(b.name,"zh-HK");
+    if(da===null)return 1; if(db===null)return -1; return da-db;
+  });
+}
+
+function render(){
+  const ae=document.activeElement; let fsel=null;
+  if(ae&&ae.dataset&&ae.dataset.id&&$("list").contains(ae))fsel=(ae.classList.contains("qtyin")?".qtyin":'[data-act="'+ae.dataset.act+'"]')+'[data-id="'+ae.dataset.id+'"]';
+  const list0=all(), have=list0.filter(i=>i.qty>0);
+  const nWarn=have.filter(i=>status(i)==="warn").length, nBad=have.filter(i=>status(i)==="bad").length, nOut=list0.length-have.length;
+  const sum=(n,label,f,cls)=>'<button class="sum '+cls+'" data-filter="'+f+'" aria-pressed="'+(ui.filter===f)+'"><b>'+n+'</b><span>'+label+'</span></button>';
+  $("summary").innerHTML=sum(have.length,"樣有貨","全部","")+sum(nWarn,"3 日內到期","快過期","warn")+sum(nBad,"過咗期","過咗期","bad")+sum(nOut,"用完，要買","用完","");
+  const cc={};list0.forEach(i=>{cc[i.cat]=(cc[i.cat]||0)+1});
+  if(ui.cat&&!cc[ui.cat])ui.cat="";
+  const cats=CATS.concat(Object.keys(cc).filter(c=>CATS.indexOf(c)<0)).filter(c=>cc[c]);
+  $("chips").innerHTML='<button type="button" class="chip" data-cat="" aria-pressed="'+(!ui.cat)+'">全部分類</button>'+cats.map(c=>'<button type="button" class="chip" data-cat="'+esc(c)+'" aria-pressed="'+(ui.cat===c)+'">'+esc(c)+' '+cc[c]+'</button>').join("");
+  const list=visible();
+  $("list").innerHTML=!list.length
+    ? '<p class="empty">'+(list0.length?"呢度冇嘢。試下揀「全部分類」或者清走搜尋字。":"未有食材。喺上面加第一樣啦。")+'</p>'
+    : '<ul class="list">'+list.map(it=>{
+        const st=status(it),out=it.qty<=0,t=expText(it);
+        return '<li class="item '+st+(out?' out':'')+'"><div><button class="name" data-act="edit" data-id="'+it.id+'" title="改資料">'+esc(it.name)+'</button><div class="sub"><span>'+esc(it.cat)+'</span>'+
+          (out?'<span class="pill bad">用完</span>':(t?'<span class="pill '+st+'">'+t+'</span>':''))+(it.exp?'<span>'+esc(it.exp)+'</span>':'')+'</div></div>'+
+          '<div class="qty"><button class="step" data-act="dec" data-id="'+it.id+'" aria-label="'+esc(it.name)+' 減少">−</button><input class="qtyin" type="number" min="0" step="any" inputmode="decimal" data-id="'+it.id+'" value="'+fmt(it.qty)+'" aria-label="'+esc(it.name)+' 數量"><small>'+esc(it.unit)+'</small><button class="step" data-act="inc" data-id="'+it.id+'" aria-label="'+esc(it.name)+' 增加">+</button></div></li>';
+      }).join("")+'</ul>';
+  if(fsel){const fo=$("list").querySelector(fsel);if(fo)fo.focus()}
+}
+/* 其他人改咗嘢嗰陣：如果你啱啱打緊數量，等你打完先更新畫面 */
+function remoteRender(){
+  const ae=document.activeElement;
+  if(ae&&ae.classList&&ae.classList.contains("qtyin")){pending=true;return}
+  render();
+}
+
+function commit(it){items[it.id]=it;saveItem(it);render()}
+function drop(id){delete items[id];removeItem(id);render()}
+
+function openEdit(it){
+  dlg.innerHTML='<form id="editform"><h2>改「'+esc(it.name)+'」</h2>'+fields("e",it)+'<div class="actions"><button type="button" class="btn danger" data-act="del">刪除呢樣食材</button><button type="button" class="btn ghost" data-act="close">取消</button><button class="btn" type="submit">儲存</button></div></form>';
+  dlg.dataset.id=it.id;
+  if(dlg.showModal)dlg.showModal();else dlg.setAttribute("open","");
+}
+function closeDlg(){if(dlg.close)dlg.close();else dlg.removeAttribute("open")}
+
+function listText(){
+  const cats=CATS.concat(all().map(i=>i.cat).filter((c,i,a)=>CATS.indexOf(c)<0&&a.indexOf(c)===i));
+  return cats.map(c=>{const l=all().filter(i=>i.cat===c);if(!l.length)return "";return "【"+c+"】\n"+l.map(i=>i.name+" "+fmt(i.qty)+i.unit+(i.exp?"（"+i.exp+" 到期）":"")).join("\n")}).filter(Boolean).join("\n\n");
+}
+function saveCsv(){
+  const rows=[["食材","數量","單位","分類","到期日"]].concat(all().map(i=>[i.name,fmt(i.qty),i.unit,i.cat,i.exp||""]));
+  const csv="﻿"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+  a.download="屋企食材.csv";document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+}
+
+app.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.filter){ui.filter=(ui.filter===b.dataset.filter)?"全部":b.dataset.filter;render();return}
+  if(b.dataset.cat!==undefined){ui.cat=b.dataset.cat;render();return}
+  const act=b.dataset.act,it=b.dataset.id&&items[b.dataset.id];
+  if(act==="copy"){navigator.clipboard.writeText(listText()).then(()=>exMsg("已複製，可以貼去 WhatsApp 或者備忘錄"),()=>exMsg("複製唔到"));return}
+  if(act==="csv"){saveCsv();return}
+  if(act==="inc"&&it)commit({...it,qty:it.qty+stepOf(it.unit)});
+  else if(act==="dec"&&it)commit({...it,qty:Math.max(0,it.qty-stepOf(it.unit))});
+  else if(act==="edit"&&it)openEdit(it);
+});
+app.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.classList&&t.classList.contains("qtyin")){
+    const it=items[t.dataset.id];if(!it)return;
+    let q=parseFloat(t.value);if(!(q>=0))q=0;
+    setTimeout(()=>commit({...it,qty:q}),0);
+  }
+});
+app.addEventListener("focusout",()=>{if(pending){pending=false;setTimeout(render,0)}});
+$("search").addEventListener("input",e=>{ui.q=e.target.value;render()});
+$("addform").addEventListener("submit",e=>{
+  e.preventDefault();
+  const v=readFields("a");if(!v)return;
+  v.id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  commit(v);
+  $("a-name").value="";$("a-qty").value="1";$("a-unit").value="";$("a-exp").value="";
+  $("a-name").focus();
+});
+dlg.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.act==="close")closeDlg();
+  if(b.dataset.act==="del"){const id=dlg.dataset.id;closeDlg();drop(id)}
+});
+dlg.addEventListener("submit",e=>{
+  e.preventDefault();
+  const it=items[dlg.dataset.id],v=readFields("e");if(!it||!v)return;
+  closeDlg();commit({...it,...v});
+});
+
+/* ---------- 開始 ---------- */
+{const d=today();$("date").textContent=d.getFullYear()+" 年 "+(d.getMonth()+1)+" 月 "+d.getDate()+" 日"}
+$("addfields").innerHTML=fields("a");
+
+function startLocal(msg){
+  try{const s=JSON.parse(localStorage.getItem(LS)||"null");items=s||seedItems()}catch(e){items=seedItems()}
+  const persist=()=>{try{localStorage.setItem(LS,JSON.stringify(items))}catch(e){}};
+  saveItem=persist;removeItem=persist;
+  setMsg(msg);render();
+}
+
+if(!firebaseConfig){
+  startLocal("未連接雲端，資料只留喺呢部機");
+}else{
+  try{
+    const {initializeApp}=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js");
+    const f=await import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js");
+    const db=f.getDatabase(initializeApp(firebaseConfig));
+    const base="pantries/"+PANTRY_ID;
+    const fail=err=>setMsg("儲存唔到："+(err&&err.code||err));
+    saveItem=it=>f.set(f.ref(db,base+"/items/"+it.id),it).catch(fail);
+    removeItem=id=>f.remove(f.ref(db,base+"/items/"+id)).catch(fail);
+    f.onValue(f.ref(db,base),snap=>{
+      const v=snap.val();
+      if(!v){f.set(f.ref(db,base),{created:Date.now(),items:seedItems()}).catch(fail);return}
+      items=v.items||{};
+      remoteRender();
+    },err=>setMsg("讀唔到雲端資料："+(err&&err.code||err)));
+    f.onValue(f.ref(db,".info/connected"),s=>setMsg(s.val()?"已同步":"離線，連返線之後會自動同步"));
+  }catch(err){
+    startLocal("連接唔到雲端，資料暫時只留喺呢部機");
+  }
+}
+</script>
+</body>
+</html>

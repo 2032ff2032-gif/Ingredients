@@ -34,7 +34,7 @@ h1{font-family:var(--display);font-weight:700;font-size:2.4rem;margin:0;line-hei
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.summary{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .sum{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left;display:flex;flex-direction:column;gap:2px}
 .sum b{font-size:1.5rem;font-variant-numeric:tabular-nums;line-height:1.1}
 .sum span{font-size:.8rem;color:var(--muted)}
@@ -42,9 +42,10 @@ button{cursor:pointer}
 .sum[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
 .card h2{font-family:var(--display);font-size:1.2rem;margin:0 0 10px}
-.fields{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+.fields{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:10px;align-items:end}
 .fields label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted);min-width:0}
-input,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px;width:100%;min-width:0}
+.hint{color:var(--accent);font-weight:500}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:40px;width:100%;min-width:0;max-width:100%}
 .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
 .btn{background:var(--accent);color:var(--accent-ink);border:0;border-radius:8px;padding:9px 18px;font-weight:700}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
@@ -56,8 +57,7 @@ input,select{background:var(--bg);border:1px solid var(--line);border-radius:8px
 .tools input{flex:1 1 160px;background:var(--surface)}
 ul.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
 .item{background:var(--surface);border:1px solid var(--line);border-left:6px solid var(--ok);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center}
-.item.warn{border-left-color:var(--warn)} .item.bad{border-left-color:var(--bad)} .item.none{border-left-color:var(--line)}
-.item.out{opacity:.72}
+.item.out{border-left-color:var(--bad);opacity:.8}
 .name{background:none;border:0;padding:0;text-align:left;font-family:var(--display);font-weight:700;font-size:1.3rem;line-height:1.25;overflow-wrap:anywhere}
 .name:hover{text-decoration:underline;text-decoration-color:var(--accent)}
 .sub{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:.8rem;color:var(--muted);margin-top:4px}
@@ -76,8 +76,8 @@ dialog h2{font-family:var(--display);margin:0 0 12px;font-size:1.3rem}
 @media (max-width:480px){
   h1{font-size:2rem}
   .summary{grid-template-columns:repeat(2,1fr)}
-  .fields{grid-template-columns:1fr 1fr}
-  .fields .name-field{grid-column:1/-1}
+  .fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .fields .name-field,.fields .cat-field{grid-column:1/-1}
 }
 </style>
 </head>
@@ -124,6 +124,61 @@ const SEED = [
 ];
 function seedItems(){const o={};SEED.forEach((r,i)=>{const id="s"+(i+1);o[id]={id,name:r[0],cat:r[1],qty:r[2],unit:r[3],exp:r[4]}});return o}
 
+/* 一次性加入嘅清單：每份只會加一次（雲端記住咗加過邊份）。[名, 分類, 數量, 單位] */
+const IMPORTS={
+  "receipt-2026-12-17":[
+    ["健脾化濕湯（湯包）","罐頭乾貨",1,"包"],
+    ["干貝（8兩）","罐頭乾貨",1,"包"],
+    ["生曬紅蝦乾（4兩）","罐頭乾貨",1,"包"],
+    ["泰國麗蝦（4兩）","罐頭乾貨",1,"包"],
+    ["龍眼肉（200g）","罐頭乾貨",1,"包"],
+    ["日本煮干赤蝦米（120g）","罐頭乾貨",1,"包"],
+    ["急凍紅衫魚（去頭，320g）","海鮮",1,"包"],
+    ["急凍越南熟白蝦（1磅）","海鮮",1,"包"],
+    ["本釀造豉油","調味",1,"樽"],
+    ["九鬼純正芝麻油（170g）","調味",1,"樽"],
+    ["西班牙帶皮豬腩（1磅）","肉類",1,"包"],
+    ["西班牙豬肉碎（585g）","肉類",1,"包"],
+    ["西班牙豬展（S）","肉類",1,"包"]
+  ]
+};
+
+/* 自動分類：按食材名入面嘅字估分類。最尾嗰個詞通常係主體（例如「雞湯拉麵」係麵），
+   所以揀喺名入面最遲出現嘅詞；同一位置就揀最長嗰個。你自己加過嘅食材名會優先參考。 */
+const KW={
+  "調味":["油","醬","鹽","糖","醋","抽","豉油","味醂","味精","雞粉","蜜糖","胡椒","椒粉","露","魚露","汁","鰹魚汁","料理酒","紹興酒","花雕","白酒","米酒","咖喱","香料","芝麻油","麻油","蠔油","雞湯","上湯","湯","辣椒油","豆瓣","腐乳","沙茶","茄汁","沙律醬","飯素","salt","pepper","paprika","basil","oregano","rosemary","parsley","bay","thyme","cumin","cinnamon","sauce","oil","sugar","vinegar"],
+  "罐頭乾貨":["罐頭","午餐肉","乾","蝦乾","干貝","瑤柱","蝦米","冬菇","花菇","粉絲","海帶","腐竹","麵粉","粟粉","陳皮","杞子","紅棗","龍眼","龍眼肉","圓肉","蓮子","湯包","化濕湯","老火湯","合桃","栗子","花生","綠豆","紅豆","黃豆","眉豆","木耳","雪耳","髮菜","吞拿魚","豆豉","海味"],
+  "蔬菜":["菜","瓜","蔥","蒜","薑","薯","番茄","茄子","蘿蔔","洋蔥","菇","豆芽","生菜","西蘭花","椰菜","粟米","南瓜","葉","芫荽","韭","筍","蓮藕","芋","椒","荷蘭豆","四季豆","秋葵","菠菜","芹","紅蔥頭","苦瓜"],
+  "生果":["蘋果","橙","蕉","梨","提子","士多啤梨","莓","芒果","西瓜","奇異果","布冧","桃","柑","檸檬","菠蘿","榴槤","車厘子","柚","果","火龍果","木瓜","哈密瓜","蜜瓜","牛油果"],
+  "肉類":["豬","牛","雞","鴨","羊","鵝","肉","排骨","腸","煙肉","火腿","翼","柳","扒","臘","腩","展","骨","pork","beef","chicken","bacon","ham"],
+  "海鮮":["魚","蝦","蟹","帶子","蠔","蜆","魷","墨魚","八爪魚","青口","貝","鮑","海參","三文","鯖","紅衫","魚蛋","魚片","斑","龍蝦","魚丸","fish","salmon","shrimp","prawn"],
+  "蛋奶":["蛋","奶","芝士","牛油","乳酪","忌廉","豆腐","鮮奶","cheese","butter","milk","yogurt","egg"],
+  "主食":["米","麵","意粉","通粉","米粉","河粉","米線","麵包","餃","一丁","烏冬","拉麵","年糕","雲吞","飯","饅頭","燕麥","pasta","noodle","rice","bread"],
+  "飲品":["可樂","汽水","茶","咖啡","果汁","水","豆乳","豆漿","啤酒","紅酒","維他","檸檬茶","juice","coffee","tea","coke","beer","wine"],
+  "零食":["朱古力","餅","薯片","糖果","雪糕","啫喱","布甸","果仁","紫菜","零食","chocolate","chips","cookie","ice cream"]
+};
+const norm=s=>String(s).toLowerCase().replace(/[（(][^）)]*[）)]/g,"").replace(/\s+/g," ").trim();
+function guessCat(name){
+  const n=norm(name); if(!n)return "";
+  const mine=all().filter(i=>i.cat&&i.cat!=="其他");
+  const same=mine.find(i=>norm(i.name)===n); if(same)return same.cat;
+  let best=null;
+  const consider=(w,cat,bonus)=>{
+    if(!w)return; const at=n.lastIndexOf(w); if(at<0)return;
+    const c={cat,end:at+w.length,len:w.length+bonus};
+    if(!best||c.end>best.end||(c.end===best.end&&c.len>best.len))best=c;
+  };
+  for(const cat in KW)KW[cat].forEach(w=>consider(w,cat,0));
+  mine.forEach(i=>{const w=norm(i.name);if(w.length>=2)consider(w,i.cat,0.5)});
+  return best?best.cat:"";
+}
+let catTouched=false;
+function autoCat(){
+  const hint=$("a-cathint"); if(catTouched)return;
+  const g=guessCat($("a-name").value);
+  if(g){$("a-cat").value=g;hint.textContent=" · 自動揀咗"}else hint.textContent="";
+}
+
 const CATS=["蔬菜","生果","肉類","海鮮","蛋奶","主食","調味","罐頭乾貨","飲品","零食","其他"];
 const UNITS=["個","包","盒","樽","支","罐","隻","條","棵","嚿","份","g","kg","ml","L"];
 const LS="pantry-standalone-v1";
@@ -137,9 +192,6 @@ let saveItem=()=>{}, removeItem=()=>{};   // 連接雲端之後會換成寫入�
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function today(){const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())}
-function daysLeft(exp){if(!exp)return null;const p=exp.split("-");return Math.round((new Date(+p[0],+p[1]-1,+p[2])-today())/864e5)}
-function status(it){const d=daysLeft(it.exp);if(d===null)return "none";if(d<0)return "bad";if(d<=3)return "warn";return "ok"}
-function expText(it){const d=daysLeft(it.exp);if(d===null)return "";if(d<0)return "過咗期 "+(-d)+" 日";if(d===0)return "今日到期";if(d===1)return "聽日到期";return "仲有 "+d+" 日"}
 const stepOf=u=>(u==="g"||u==="ml")?50:1;
 const fmt=n=>(Math.round(n*100)/100).toString();
 const all=()=>Object.values(items);
@@ -148,36 +200,30 @@ function exMsg(m){$("exmsg").textContent=m}
 
 function opts(list,sel){return list.map(v=>'<option'+(v===sel?' selected':'')+'>'+esc(v)+'</option>').join("")}
 function fields(p,it){
-  it=it||{name:"",cat:"蔬菜",qty:1,unit:"",exp:""};
+  it=it||{name:"",cat:"蔬菜",qty:1,unit:""};
   return '<div class="fields">'+
     '<label class="name-field">食材名<input id="'+p+'-name" required maxlength="30" placeholder="例如：番茄" value="'+esc(it.name)+'"></label>'+
     '<label>數量<input id="'+p+'-qty" type="number" min="0" step="any" inputmode="decimal" value="'+esc(it.qty)+'"></label>'+
     '<label>單位<input id="'+p+'-unit" list="'+p+'-units" maxlength="8" autocomplete="off" placeholder="揀或者自己打" value="'+esc(it.unit)+'"><datalist id="'+p+'-units">'+opts(UNITS,"")+'</datalist></label>'+
-    '<label>分類<select id="'+p+'-cat">'+opts(CATS,it.cat)+'</select></label>'+
-    '<label>到期日（可以唔填）<input id="'+p+'-exp" type="date" value="'+esc(it.exp||"")+'"></label>'+
+    '<label class="cat-field"><span>分類'+(p==="a"?'<span class="hint" id="a-cathint"></span>':'')+'</span><select id="'+p+'-cat">'+opts(CATS,it.cat)+'</select></label>'+
   '</div>';
 }
 function readFields(p){
   const name=$(p+"-name").value.trim(); if(!name)return null;
   let q=parseFloat($(p+"-qty").value); if(!(q>=0))q=0;
-  return {name,qty:q,unit:($(p+"-unit").value.trim()||"個"),cat:$(p+"-cat").value,exp:$(p+"-exp").value};
+  return {name,qty:q,unit:($(p+"-unit").value.trim()||"個"),cat:$(p+"-cat").value};
 }
 
 function visible(){
   const q=ui.q.trim().toLowerCase();
   return all().filter(it=>{
     if(q&&it.name.toLowerCase().indexOf(q)<0&&it.cat.indexOf(q)<0)return false;
-    if(ui.cat&&it.cat!==ui.cat)return false;
-    const f=ui.filter;
-    if(f==="快過期")return it.qty>0&&status(it)==="warn";
-    if(f==="過咗期")return it.qty>0&&status(it)==="bad";
-    if(f==="用完")return it.qty<=0;
+    if(ui.cat&&!q&&it.cat!==ui.cat)return false;   // 搜尋緊嘅時候，喺全部分類入面搵
+    if(ui.filter==="用完")return it.qty<=0;
     return true;
   }).sort((a,b)=>{
     if((a.qty<=0)!==(b.qty<=0))return a.qty<=0?1:-1;
-    const da=daysLeft(a.exp),db=daysLeft(b.exp);
-    if(da===null&&db===null)return a.name.localeCompare(b.name,"zh-HK");
-    if(da===null)return 1; if(db===null)return -1; return da-db;
+    return a.name.localeCompare(b.name,"zh-HK");
   });
 }
 
@@ -185,20 +231,21 @@ function render(){
   const ae=document.activeElement; let fsel=null;
   if(ae&&ae.dataset&&ae.dataset.id&&$("list").contains(ae))fsel=(ae.classList.contains("qtyin")?".qtyin":'[data-act="'+ae.dataset.act+'"]')+'[data-id="'+ae.dataset.id+'"]';
   const list0=all(), have=list0.filter(i=>i.qty>0);
-  const nWarn=have.filter(i=>status(i)==="warn").length, nBad=have.filter(i=>status(i)==="bad").length, nOut=list0.length-have.length;
+  const nOut=list0.length-have.length;
   const sum=(n,label,f,cls)=>'<button class="sum '+cls+'" data-filter="'+f+'" aria-pressed="'+(ui.filter===f)+'"><b>'+n+'</b><span>'+label+'</span></button>';
-  $("summary").innerHTML=sum(have.length,"樣有貨","全部","")+sum(nWarn,"3 日內到期","快過期","warn")+sum(nBad,"過咗期","過咗期","bad")+sum(nOut,"用完，要買","用完","");
+  $("summary").innerHTML=sum(have.length,"樣有貨","全部","")+sum(nOut,"用完，要買","用完","bad");
   const cc={};list0.forEach(i=>{cc[i.cat]=(cc[i.cat]||0)+1});
   if(ui.cat&&!cc[ui.cat])ui.cat="";
   const cats=CATS.concat(Object.keys(cc).filter(c=>CATS.indexOf(c)<0)).filter(c=>cc[c]);
-  $("chips").innerHTML='<button type="button" class="chip" data-cat="" aria-pressed="'+(!ui.cat)+'">全部分類</button>'+cats.map(c=>'<button type="button" class="chip" data-cat="'+esc(c)+'" aria-pressed="'+(ui.cat===c)+'">'+esc(c)+' '+cc[c]+'</button>').join("");
+  const ecat=ui.q.trim()?"":ui.cat;
+  $("chips").innerHTML='<button type="button" class="chip" data-cat="" aria-pressed="'+(!ecat)+'">全部分類</button>'+cats.map(c=>'<button type="button" class="chip" data-cat="'+esc(c)+'" aria-pressed="'+(ecat===c)+'">'+esc(c)+' '+cc[c]+'</button>').join("");
   const list=visible();
   $("list").innerHTML=!list.length
     ? '<p class="empty">'+(list0.length?"呢度冇嘢。試下揀「全部分類」或者清走搜尋字。":"未有食材。喺上面加第一樣啦。")+'</p>'
     : '<ul class="list">'+list.map(it=>{
-        const st=status(it),out=it.qty<=0,t=expText(it);
-        return '<li class="item '+st+(out?' out':'')+'"><div><button class="name" data-act="edit" data-id="'+it.id+'" title="改資料">'+esc(it.name)+'</button><div class="sub"><span>'+esc(it.cat)+'</span>'+
-          (out?'<span class="pill bad">用完</span>':(t?'<span class="pill '+st+'">'+t+'</span>':''))+(it.exp?'<span>'+esc(it.exp)+'</span>':'')+'</div></div>'+
+        const out=it.qty<=0;
+        return '<li class="item'+(out?' out':'')+'"><div><button class="name" data-act="edit" data-id="'+it.id+'" title="改資料">'+esc(it.name)+'</button><div class="sub"><span>'+esc(it.cat)+'</span>'+
+          (out?'<span class="pill bad">用完</span>':'')+'</div></div>'+
           '<div class="qty"><button class="step" data-act="dec" data-id="'+it.id+'" aria-label="'+esc(it.name)+' 減少">−</button><input class="qtyin" type="number" min="0" step="any" inputmode="decimal" data-id="'+it.id+'" value="'+fmt(it.qty)+'" aria-label="'+esc(it.name)+' 數量"><small>'+esc(it.unit)+'</small><button class="step" data-act="inc" data-id="'+it.id+'" aria-label="'+esc(it.name)+' 增加">+</button></div></li>';
       }).join("")+'</ul>';
   if(fsel){const fo=$("list").querySelector(fsel);if(fo)fo.focus()}
@@ -222,10 +269,10 @@ function closeDlg(){if(dlg.close)dlg.close();else dlg.removeAttribute("open")}
 
 function listText(){
   const cats=CATS.concat(all().map(i=>i.cat).filter((c,i,a)=>CATS.indexOf(c)<0&&a.indexOf(c)===i));
-  return cats.map(c=>{const l=all().filter(i=>i.cat===c);if(!l.length)return "";return "【"+c+"】\n"+l.map(i=>i.name+" "+fmt(i.qty)+i.unit+(i.exp?"（"+i.exp+" 到期）":"")).join("\n")}).filter(Boolean).join("\n\n");
+  return cats.map(c=>{const l=all().filter(i=>i.cat===c);if(!l.length)return "";return "【"+c+"】\n"+l.map(i=>i.name+" "+fmt(i.qty)+i.unit).join("\n")}).filter(Boolean).join("\n\n");
 }
 function saveCsv(){
-  const rows=[["食材","數量","單位","分類","到期日"]].concat(all().map(i=>[i.name,fmt(i.qty),i.unit,i.cat,i.exp||""]));
+  const rows=[["食材","數量","單位","分類"]].concat(all().map(i=>[i.name,fmt(i.qty),i.unit,i.cat]));
   const csv="﻿"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\r\n");
   const a=document.createElement("a");
   a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
@@ -235,8 +282,13 @@ function saveCsv(){
 
 app.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
-  if(b.dataset.filter){ui.filter=(ui.filter===b.dataset.filter)?"全部":b.dataset.filter;render();return}
-  if(b.dataset.cat!==undefined){ui.cat=b.dataset.cat;render();return}
+  if(b.dataset.filter){
+    // 撳總覽格：睇晒全部分類，唔理之前揀咗邊個分類或者搜尋緊乜
+    ui.filter=(ui.filter===b.dataset.filter)?"全部":b.dataset.filter;
+    ui.cat="";ui.q="";$("search").value="";
+    render();return;
+  }
+  if(b.dataset.cat!==undefined){ui.cat=b.dataset.cat;ui.q="";$("search").value="";render();return}
   const act=b.dataset.act,it=b.dataset.id&&items[b.dataset.id];
   if(act==="copy"){navigator.clipboard.writeText(listText()).then(()=>exMsg("已複製，可以貼去 WhatsApp 或者備忘錄"),()=>exMsg("複製唔到"));return}
   if(act==="csv"){saveCsv();return}
@@ -259,9 +311,12 @@ $("addform").addEventListener("submit",e=>{
   const v=readFields("a");if(!v)return;
   v.id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   commit(v);
-  $("a-name").value="";$("a-qty").value="1";$("a-unit").value="";$("a-exp").value="";
+  $("a-name").value="";$("a-qty").value="1";$("a-unit").value="";
+  catTouched=false;$("a-cathint").textContent="";
   $("a-name").focus();
 });
+$("addform").addEventListener("input",e=>{if(e.target.id==="a-name")autoCat()});
+$("addform").addEventListener("change",e=>{if(e.target.id==="a-cat"){catTouched=true;$("a-cathint").textContent=""}});
 dlg.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   if(b.dataset.act==="close")closeDlg();
@@ -299,7 +354,17 @@ if(!firebaseConfig){
       const v=snap.val();
       if(!v){f.set(f.ref(db,base),{created:Date.now(),items:seedItems()}).catch(fail);return}
       items=v.items||{};
+      for(const k in items){const q=Number(items[k].qty);items[k].qty=isFinite(q)&&q>0?q:0}
       remoteRender();
+      const done=v.imports||{}, todo=Object.keys(IMPORTS).filter(k=>!done[k]);
+      if(todo.length){
+        const up={};
+        todo.forEach(k=>{
+          IMPORTS[k].forEach((r,i)=>{const id=k+"-"+(i+1);up["items/"+id]={id,name:r[0],cat:r[1],qty:r[2],unit:r[3],exp:""}});
+          up["imports/"+k]=Date.now();
+        });
+        f.update(f.ref(db,base),up).catch(fail);
+      }
     },err=>setMsg("讀唔到雲端資料："+(err&&err.code||err)));
     f.onValue(f.ref(db,".info/connected"),s=>setMsg(s.val()?"已同步":"離線，連返線之後會自動同步"));
   }catch(err){
